@@ -27,6 +27,7 @@ final class CurrentChartView extends View {
     private final Paint lastDotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path linePath = new Path();
     private boolean sensorAvailable = true;
+    private boolean fullCharge;
 
     CurrentChartView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -65,6 +66,7 @@ final class CurrentChartView extends View {
 
     void setData(List<Float> samples, boolean available) {
         sensorAvailable = available;
+        fullCharge = false;
         values.clear();
         if (available && samples != null) {
             for (Float sample : samples) {
@@ -79,6 +81,14 @@ final class CurrentChartView extends View {
         invalidate();
     }
 
+    void setFullCharge() {
+        sensorAvailable = true;
+        fullCharge = true;
+        values.clear();
+        setContentDescription("Заряд завершён");
+        invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -90,8 +100,15 @@ final class CurrentChartView extends View {
         float top = Ui.dp(context, 7f);
         float bottom = Ui.dp(context, 7f);
 
-        if (!sensorAvailable || values.size() < 3) {
-            String text = sensorAvailable ? "Собираем данные…" : "Датчик тока недоступен";
+        if (!sensorAvailable || fullCharge || values.size() < 3) {
+            String text;
+            if (fullCharge) {
+                text = "Заряд завершён";
+            } else if (!sensorAvailable) {
+                text = "Датчик тока недоступен";
+            } else {
+                text = "Собираем данные…";
+            }
             float baseline = height / 2f
                     - (placeholderPaint.getFontMetrics().ascent
                     + placeholderPaint.getFontMetrics().descent) / 2f;

@@ -530,7 +530,11 @@ public final class MainActivity extends Activity {
         BatteryHistory.get(this).record(info);
         applyInfo(info);
         if (info.currentMa == null) {
-            chartView.setData(Collections.<Float>emptyList(), info.currentEstimatePending);
+            if (info.isFull()) {
+                chartView.setFullCharge();
+            } else {
+                chartView.setData(Collections.<Float>emptyList(), info.currentEstimatePending);
+            }
             return;
         }
         if (lastSampleAtMs > 0 && info.updatedAtMs - lastSampleAtMs > 10_000L) {
@@ -632,11 +636,16 @@ public final class MainActivity extends Activity {
         } else if (info.capacitySource == BatteryInfo.SOURCE_SYSFS) {
             note.append("Фактическая ёмкость — из контроллера батареи (charge_full).");
         } else if (info.capacitySource == BatteryInfo.SOURCE_CHARGE_COUNTER) {
-            note.append("Фактическая ёмкость — оценка: остаток заряда ÷ уровень");
-            if (info.percent >= 0) {
-                note.append(" (").append(info.percent).append(" %)");
+            if (info.percent >= 100) {
+                note.append("Фактическая ёмкость — по счётчику заряда при 100 % "
+                        + "(полный заряд).");
+            } else {
+                note.append("Фактическая ёмкость — оценка: остаток заряда ÷ уровень");
+                if (info.percent >= 0) {
+                    note.append(" (").append(info.percent).append(" %)");
+                }
+                note.append(". Точнее у полного заряда.");
             }
-            note.append(". Точнее у полного заряда.");
         } else {
             note.append("Фактическая ёмкость — оценка по счётчику энергии.");
         }
@@ -700,6 +709,8 @@ public final class MainActivity extends Activity {
         if (info.currentMa == null) {
             if (info.currentEstimatePending) {
                 setMetric(currentCell, "…", Ui.TEXT_DIM, "собираем данные");
+            } else if (info.isFull()) {
+                setMetric(currentCell, "0 мА", Ui.TEXT_DIM, "заряд завершён");
             } else {
                 setMetric(currentCell, "н/д", Ui.TEXT_DIM, "нет датчика");
             }
@@ -720,7 +731,11 @@ public final class MainActivity extends Activity {
 
         Float power = info.powerW();
         if (power == null) {
-            setMetric(powerCell, "н/д", Ui.TEXT_DIM, "нет данных");
+            if (info.isFull()) {
+                setMetric(powerCell, "0,0 Вт", Ui.TEXT_DIM, "заряд завершён");
+            } else {
+                setMetric(powerCell, "н/д", Ui.TEXT_DIM, "нет данных");
+            }
         } else {
             float magnitude = Math.abs(power);
             String caption;
@@ -749,17 +764,23 @@ public final class MainActivity extends Activity {
             setMetric(chargeCell, "н/д", Ui.TEXT_DIM, "нет счётчика");
         } else {
             setMetric(chargeCell, Ui.number(info.chargeCounterMah.intValue()) + " мА·ч",
-                    Ui.TEXT, "остаток");
+                    Ui.TEXT, info.isFull() ? "полный заряд" : "остаток");
         }
 
-        etaCell.label.setText(info.etaLabel().toUpperCase(RU));
-        Integer eta = info.etaMinutes();
-        if (eta == null) {
-            setMetric(etaCell, "—", Ui.TEXT_DIM, "нет данных");
-        } else if (info.currentMa != null && info.currentMa > 50f && info.percent >= 100) {
-            setMetric(etaCell, "готово", Ui.ACCENT, "полный заряд");
+        if (info.isFull()) {
+            etaCell.label.setText("ЗАРЯД");
+            setMetric(etaCell, "готово", Ui.ACCENT, "заряд завершён");
         } else {
-            setMetric(etaCell, Ui.minutes(eta), Ui.TEXT, "оценка");
+            etaCell.label.setText(info.etaLabel().toUpperCase(RU));
+            Integer eta = info.etaMinutes();
+            if (eta == null) {
+                setMetric(etaCell, "—", Ui.TEXT_DIM, "нет данных");
+            } else if (info.currentMa != null && info.currentMa > 50f
+                    && info.percent >= 100) {
+                setMetric(etaCell, "готово", Ui.ACCENT, "полный заряд");
+            } else {
+                setMetric(etaCell, Ui.minutes(eta), Ui.TEXT, "оценка");
+            }
         }
 
         Integer cycles = info.cycleCount;
