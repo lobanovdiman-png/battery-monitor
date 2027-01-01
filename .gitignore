@@ -1,0 +1,22 @@
+# Local signing material (never commit the keystore or its password)
+keystore.jks
+.keystore-pass
+*.jks
+*.keystore
+*.p12
+
+# Build output
+build/
+*.apk
+*.idsig
+
+# Android Studio / Gradle local files
+local.properties
+.gradle/
+.idea/
+*.iml
+captures/
+
+# Logs and temporary files
+*.log
+.DS_Store

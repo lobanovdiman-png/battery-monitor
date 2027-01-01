@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Батарея</string>
+    <string name="channel_monitor_name">Фоновая слежка</string>
+    <string name="channel_monitor_description">Уровень заряда, температура и ток батареи.</string>
+    <string name="channel_alerts_name">Предупреждения о батарее</string>
+    <string name="channel_alerts_description">Сигналы о нагреве и низком уровне заряда.</string>
+</resources>
